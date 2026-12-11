@@ -1,0 +1,25 @@
+{% extends 'layout_default.html.twig' %}
+{% set active_menu = 'invoice' %}
+{% block meta_title %}TLY Pay{% endblock %}
+{% block content %}
+<style>
+.tly-account {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;max-width:100%;min-width:0}
+.tly-account section {min-width:0}.tly-account header,.tly-account nav,.tly-account .tly-coins {display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+.tly-account fieldset {margin:1rem 0 0}
+.tly-account .tly-scroll {min-width:0;max-width:100%;overflow-x:auto}
+.tly-scroll table {width:max-content;min-width:100%;table-layout:auto}
+.tly-scroll th,.tly-scroll td {white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.tly-account legend {float:none;width:auto;margin:0 0 .25rem;font-size:.875rem;font-weight:600}
+.tly-account iframe {display:block;width:100%;border:0}.tly-account label {margin:.3rem}
+</style>
+<div class="tly-account">
+<header><img src="{{ assets }}images/tly-pay-mark.svg?v={{ assetVersion }}" width="40" height="40" alt="TLY Pay"><strong>{{ status }}</strong>
+{% if connected %}<a href="{{ console }}">Open TLY Pay account</a>{% elseif complete and tab == 'orders' %}{% include 'mod_tlypay_connect.html.twig' %}{% endif %}</header>
+<nav><a href="{{ ordersUrl }}">Orders</a><a href="{{ settingsUrl }}">Settings</a></nav>
+{% if message %}<p role="status">{{ message }}</p>{% endif %}
+{% if not complete %}<p role="alert">Install both parts from the release ZIP to connect TLY Pay.</p>{% endif %}
+{% if tab == 'orders' %}{% include 'mod_tlypay_orders.html.twig' %}{% else %}{% include 'mod_tlypay_preferences.html.twig' %}{% endif %}
+</div>
+<script>window.tlypayFOSSBillingConnect={{ connectConfig|raw }};</script>
+<script src="{{ assets }}admin-connect.js?v={{ assetVersion }}"></script>
+{% endblock %}

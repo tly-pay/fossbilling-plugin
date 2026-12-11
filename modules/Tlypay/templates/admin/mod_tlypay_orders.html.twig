@@ -1,0 +1,30 @@
+{% macro status(row) %}{{ (row.status ?? (row.payment_id ? 'awaiting status' : (row.creation_err ? 'failed' : 'creating')))|replace({'_':' '})|capitalize }}{% endmacro %}
+<section class="card card-body">
+<h2>Orders</h2>
+<form method="get" action="{{ ordersUrl }}"><label>Status <select name="status"><option value="">All</option>
+{% for state in states %}<option value="{{ state }}" {{ filter == state ? 'selected' }}>{{ state|replace({'_':' '})|capitalize }}</option>{% endfor %}
+</select></label><button class="btn">Filter</button></form>
+{% if rows %}
+<div class="tly-scroll"><table class="table"><thead><tr><th>Invoice</th><th>Status</th><th>Amount</th><th>Checkout</th><th>Payment ID</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="{{ ordersUrl }}?attempt={{ row.id }}">{{ row.order_ref }}</a></td>
+<td>{{ _self.status(row) }}{% if row.foreign_store %} (Another store){% endif %}</td><td>{{ row.amount }} {{ row.currency }}</td>
+<td>{{ row.mode }}</td><td>{% if row.payment_id %}<a href="{{ row.console_origin }}/payments/detail?resource=payments&amp;ref={{ row.payment_id }}">{{ row.payment_id }}</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>No matching payments. Payment attempts appear when a customer starts checkout.</p>{% endif %}
+<nav>{% if page > 1 %}<a href="?page={{ page-1 }}&amp;status={{ filter|url_encode }}">Previous</a>{% endif %}
+{% if more %}<a href="?page={{ page+1 }}&amp;status={{ filter|url_encode }}">Next</a>{% endif %}</nav></section>
+{% if detail %}
+<section class="card card-body"><h2>Invoice {{ detail.order_ref }}</h2>
+<p>Recorded status: {{ _self.status(detail) }}{% if live %}. Current payment status: {{ live|replace({'_':' '})|capitalize }}{% endif %}</p>
+{% if detail.note or detail.creation_err %}<p role="status">{{ detail.note ?? detail.creation_err }}</p>{% endif %}
+{% if detail.receipt_state == 'sending' %}<p>Check delivery of the payment receipt before sending another copy.</p>{% endif %}
+{% if detail.foreign_store %}<p>Reconnect the original store ({{ detail.store_id }}) to reconcile this payment.</p>
+{% else %}<form method="post" action="{{ saveUrl }}"><input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"><input type="hidden" name="attempt" value="{{ detail.id }}">
+<button name="action" value="reconcile" class="btn">Reconcile</button></form>{% endif %}
+<h3>Notification history</h3>
+{% if history %}<div class="tly-scroll"><table class="table"><thead><tr><th>Received (UTC)</th><th>Event ID</th><th>Payment status</th><th>Outcome</th></tr></thead><tbody>
+{% for event in history %}<tr><td>{{ event.received_at }}</td><td>{{ event.event_id }}</td><td>{{ event.signed_status|replace({'_':' '})|capitalize }}</td><td>{{ (event.outcome ?? event.processing_state)|replace({'_':' '}) }}{% if event.conflict %}. Conflicting delivery received{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No notifications received.</p>{% endif %}
+<nav>{% if historyPage > 1 %}<a href="?attempt={{ detail.id }}&amp;history={{ historyPage-1 }}">Previous notifications</a>{% endif %}
+{% if moreEvents %}<a href="?attempt={{ detail.id }}&amp;history={{ historyPage+1 }}">More notifications</a>{% endif %}</nav>
+</section>{% endif %}

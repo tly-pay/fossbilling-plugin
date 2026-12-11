@@ -1,0 +1,8 @@
+<form action="{{ saveUrl }}" method="post" data-tlypay-connect-form>
+    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+    <input type="hidden" name="action" value="start">
+    <input type="hidden" name="popup" value="0"><input type="hidden" name="attempt">
+    <button class="btn btn-primary">{{ connected ? 'Reconnect account' : 'Connect TLY Pay' }}</button>
+    <div role="status" aria-live="polite"><p data-tlypay-connect-status hidden>Finish the connection in the TLY Pay window. <a href="{{ settingsUrl }}">Refresh status</a></p>
+    <p role="status" hidden data-tlypay-connect-expired>This connection request expired. Start the connection again.</p></div>
+</form>

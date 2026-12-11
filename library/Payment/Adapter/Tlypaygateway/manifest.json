@@ -1,0 +1,19 @@
+{
+    "manifest_version": 1,
+    "type": "payment-gateway",
+    "id": "tlypaygateway",
+    "name": "TLY Pay Gateway",
+    "version": "1.0.0",
+    "description": "Accept one-time crypto payments for invoices using the TLY Pay module.",
+    "author": {
+        "name": "TLY Pay"
+    },
+    "license": "MIT",
+    "requires": {
+        "fossbilling": "0.8.9",
+        "php": "8.3.0",
+        "modules": [
+            "tlypay"
+        ]
+    }
+}

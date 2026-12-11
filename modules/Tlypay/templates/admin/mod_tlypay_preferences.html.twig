@@ -1,0 +1,40 @@
+{% set token %}<input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">{% endset %}
+<section class="card card-body"><h2>Store connection</h2>
+{% if connected %}<p>{{ storeName }} {{ domain }}</p>{% endif %}
+{% if error %}<p role="status">{{ error }}</p>{% endif %}{% if result %}<p role="status">{{ result }}</p>{% endif %}
+{% if complete %}{% include 'mod_tlypay_connect.html.twig' %}{% endif %}
+{% if retry %}<form method="post" action="{{ saveUrl }}">{{ token }}<input type="hidden" name="state" value="{{ retry }}">
+<button name="action" value="retry" class="btn">Retry connection</button></form>{% endif %}</section>
+<section class="card card-body"><h2>Checkout mode</h2>
+<form method="post" action="{{ saveUrl }}">{{ token }}
+<label><input type="radio" name="mode" value="embedded" {{ settings.mode == 'embedded' ? 'checked' }}> Embedded payment window</label>
+<label><input type="radio" name="mode" value="hosted" {{ settings.mode == 'hosted' ? 'checked' }}> Hosted payment page</label>
+<button name="action" value="mode" class="btn">Save checkout mode</button></form></section>
+<section class="card card-body"><h2>Checkout appearance</h2>
+{% if gateways|length > 1 %}
+<form method="get" action="{{ settingsUrl }}"><label>Payment gateway <select name="gateway_id">
+{% for gateway in gateways %}<option value="{{ gateway.id }}" {{ gateway.id == gatewayId ? 'selected' }}>{{ gateway.name }}</option>{% endfor %}
+</select></label> <button class="btn">Show gateway</button></form>
+{% endif %}
+<form id="tly-appearance" method="post" action="{{ saveUrl }}">{{ token }}
+{% if gatewayId %}<input type="hidden" name="gateway_id" value="{{ gatewayId }}">{% endif %}
+<iframe title="Invoice payment preview" src="{{ previewUrl }}"></iframe><a hidden data-fallback href="{{ previewUrl }}" target="_blank" rel="noopener">Open invoice payment preview</a>
+{% if not connected or not options|filter(coin => coin.accepted) %}<p>Connect your store and set up a wallet to see the coins it accepts.</p>{% endif %}
+{% for accepted in [true,false] %}{% set group = options|filter(coin => coin.accepted == accepted) %}{% if group %}<fieldset><legend>{{ accepted ? 'Accepted by your store' : 'Not enabled in your store yet' }}</legend><div class="tly-coins">
+{% for coin in group %}<label><input name="icons[]" type="checkbox" value="{{ coin.mark }}" data-accepted="{{ coin.accepted ? '1' : '0' }}" {{ coin.mark in selection ? 'checked' }}>
+<img width="20" height="20" alt="" src="{{ assets }}images/coins/{{ coin.file }}?v={{ assetVersion }}"> {{ coin.label }}</label>{% endfor %}</div></fieldset>{% endif %}{% endfor %}
+<p data-note data-empty="No icons selected." data-unsupported="Shown at checkout but unavailable for payment:"></p>
+{% if console %}<a data-wallet href="{{ console }}" hidden>Open TLY Pay account</a>{% endif %}
+<details><summary>Customize text &middot; {{ title }}</summary>
+{% if gatewayId %}<a href="{{ ('invoice/gateway/' ~ gatewayId)|url }}">Edit gateway name</a>{% endif %}
+<label><input type="checkbox" name="coin_names" value="1" {{ coinNames ? 'checked' }}> Show coin names under the title</label></details>
+<button class="btn btn-primary" name="action" value="appearance">Save changes</button> <span hidden data-dirty>Unsaved changes</span>
+<button class="btn" name="action" value="sync" {{ not connected ? 'disabled' }}>Sync with TLY Pay store</button>
+</form><script src="{{ assets }}appearance.js?v={{ assetVersion }}"></script></section>
+<section class="card card-body"><details><summary>Advanced</summary>
+<form method="post" action="{{ saveUrl }}">{{ token }}
+<label>TLY Pay site <select name="site"><option value="standard">Standard</option><option value="test" {{ settings.site == 'test' ? 'selected' }}>Test</option></select></label>
+<p>Changing sites disconnects this store. Connect again on the selected site.</p><button class="btn" name="action" value="site">Save site</button></form></details></section>
+{% if connected %}<section class="card card-body"><h2>Disconnect</h2><form method="post" action="{{ saveUrl }}">{{ token }}
+<label><input type="checkbox" name="confirm" value="1" required> Disconnect this store and pause payment updates.</label>
+<button class="btn" name="action" value="disconnect">Disconnect</button></form></section>{% endif %}

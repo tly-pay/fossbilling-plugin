@@ -1,0 +1,21 @@
+{% if request_path matches '#^invoice/[a-z0-9]+$#' %}
+    {% for option in guest.tlypay_options({'hash': request_path|slice(8)}) %}
+        <template data-gateway="{{ option.id }}"{% if option.html is null %} data-unavailable="1"{% endif %}>{{ option.html|raw }}</template>
+        <script>
+        (() => {
+            const option = document.currentScript.previousElementSibling;
+            const input = document.getElementById(option.dataset.gateway);
+            const label = input?.matches('.invoice-gateway input[name="gateway_id"]') && input.labels[0];
+            if (!label) return;
+            if (option.dataset.unavailable) {
+                input.disabled = true;
+                input.closest('.invoice-gateway').hidden = true;
+                return;
+            }
+            label.style.background = 'none';
+            label.style.height = label.style.width = 'auto';
+            label.append(option.content.cloneNode(true));
+        })();
+        </script>
+    {% endfor %}
+{% endif %}

@@ -1,0 +1,15 @@
+{
+    "manifest_version": 1,
+    "type": "module",
+    "id": "tlypay",
+    "name": "TLY Pay",
+    "icon_url": "assets/images/tly-pay-mark.svg?v=1.0.0",
+    "version": "1.0.0",
+    "description": "Connect your store and manage crypto payments for individual invoices.",
+    "author": "TLY Pay",
+    "license": "MIT",
+    "requires": {
+        "fossbilling": "0.8.9",
+        "php": "8.3.0"
+    }
+}
