@@ -3,7 +3,7 @@
     "type": "payment-gateway",
     "id": "tlypaygateway",
     "name": "TLY Pay Gateway",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Accept one-time crypto payments for invoices using the TLY Pay module.",
     "author": {
         "name": "TLY Pay"
@@ -12,8 +12,8 @@
     "requires": {
         "fossbilling": "0.8.9",
         "php": "8.3.0",
-        "modules": [
-            "tlypay"
-        ]
+        "modules": {
+            "tlypay": "1.0.1"
+        }
     }
 }

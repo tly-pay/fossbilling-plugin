@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Ship directory packages that the FOSSBilling Extension Directory accepts: the module package carries its icon as icon.svg and the gateway names the matching TLY Pay module version.
+
 ## 1.0.0
 
 - Accept crypto on individual FOSSBilling invoices and renewal invoices through an embedded payment window or hosted checkout.

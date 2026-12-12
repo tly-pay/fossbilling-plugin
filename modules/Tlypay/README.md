@@ -1,6 +1,6 @@
 # TLY Pay for FOSSBilling
 
-Accept crypto payments for individual invoices, including renewals. Customers choose when to pay each invoice. Version 1.0.0 targets FOSSBilling 0.8.x with the 0.8.9 billing services, PHP 8.3 through 8.5, cURL, and the normal billing cron. Use a public HTTPS billing URL on port 443. For new payments, the store pricing currency, site default currency and invoice currency must match.
+Accept crypto payments for individual invoices, including renewals. Customers choose when to pay each invoice. Version 1.0.1 targets FOSSBilling 0.8.x with the 0.8.9 billing services, PHP 8.3 through 8.5, cURL, and the normal billing cron. Use a public HTTPS billing URL on port 443. For new payments, the store pricing currency, site default currency and invoice currency must match.
 
 ## Install and connect
 
@@ -58,7 +58,7 @@ export TLY_PAY_CONNECTION_TTL_SECS=900
 export TLY_PAY_PAYMENT_RECOVERY_DELAY_SECS=120
 export TLY_PAY_WIDGET_ACTION_TIMEOUT_SECS=15
 python3 tools/package.py
-(cd ../../dist/fossbilling/1.0.0 && sha256sum -c *.zip.sha256)
+(cd ../../dist/fossbilling/1.0.1 && sha256sum -c *.zip.sha256)
 ```
 
-The Console ZIP has both installation paths. The two directory ZIPs each have their own manifest at the root. All archives include compiled browser assets and run on the host's dependencies. Each has a checksum and source revision marker. A working-tree build is marked dirty.
+The Console ZIP has both installation paths. The two directory ZIPs each have their own manifest at the root, in the form the FOSSBilling Extension Directory accepts, and the TLY Pay icon as icon.svg. All archives include compiled browser assets and run on the host's dependencies. Each has a checksum and source revision marker. A working-tree build is marked dirty.
