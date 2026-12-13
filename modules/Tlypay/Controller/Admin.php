@@ -24,6 +24,7 @@ final class Admin extends ModuleController
         if (!Host::service('extension')->isExtensionActive('mod', 'tlypay')) {
             return;
         }
+        Host::service('tlypay')->syncVersion();
         $app->get('/tlypay', 'orders', [], self::class);
         $app->get('/tlypay/settings', 'settings', [], self::class);
         $app->post('/tlypay/save', 'save', [], self::class);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Box\Mod\Tlypay\Api;
 
-use Box\Mod\Tlypay\Core\{Checkout, ConnectionRepository, Host, InvoiceAccount, ReleaseConfig, Settings};
+use Box\Mod\Tlypay\Core\{Checkout, ConnectionRepository, Host, InvoiceAccount, PaymentIntent, ReleaseConfig, Settings};
 
 final class Guest extends \FOSSBilling\Api\AbstractApi
 {
@@ -27,6 +27,7 @@ final class Guest extends \FOSSBilling\Api\AbstractApi
         $available = $bound && $bound->payments_ready && ReleaseConfig::complete();
         $ready = $available && $bound->ready && $bound->currency === Host::currency();
         $existingGateway = null;
+        $embedded = $available && Settings::get()->mode === 'embedded';
         if ($available && isset($data['hash'])) {
             if (!is_string($data['hash']) || !preg_match('/\A[a-z0-9]+\z/D', $data['hash'])) {
                 return [];
@@ -37,21 +38,22 @@ final class Guest extends \FOSSBilling\Api\AbstractApi
             }
             Host::service('invoice')->checkInvoiceAuth($invoice, \Box\Mod\Invoice\InvoiceOperation::PAYMENT);
             $ready = $ready && $invoice->currency === $bound->currency;
-            if (!$ready) {
-                $attempt = Host::row("SELECT * FROM tlypay_payments WHERE invoice_id = ? AND store_id = ? AND api_origin = ?
-                    AND creation_err IS NULL AND note IS NULL AND credited = 0
-                    AND (status IS NULL OR status IN ('open','partially_paid')) ORDER BY attempt_no DESC LIMIT 1",
-                    [$invoice->id, $bound->store_id, $bound->api_origin]);
-                if ($attempt && InvoiceAccount::read((int) $invoice->id)?->matches($attempt)) {
-                    $existingGateway = (int) $attempt->gateway_id;
-                }
+            $attempt = Host::row("SELECT * FROM tlypay_payments WHERE invoice_id = ? AND store_id = ? AND api_origin = ?
+                AND creation_err IS NULL AND note IS NULL AND credited = 0
+                AND (status IS NULL OR status IN ('open','partially_paid')) ORDER BY attempt_no DESC LIMIT 1",
+                [$invoice->id, $bound->store_id, $bound->api_origin]);
+            if ($attempt && InvoiceAccount::read((int) $invoice->id)?->matches($attempt)) {
+                $existingGateway = (int) $attempt->gateway_id;
+                $embedded = PaymentIntent::embedded($attempt->request_json);
             }
         }
+        $preload = $embedded ? '<script data-tly-widget async referrerpolicy="no-referrer" src="'
+            . Checkout::escape(ReleaseConfig::widgetScriptUrl()) . '"></script>' : '';
         $options = [];
         foreach (Settings::gateways() as $gateway) {
             if ($gateway->enabled) {
                 $options[] = ['id' => (int) $gateway->id, 'html' => $gateway->allow_single && ($ready || (int) $gateway->id === $existingGateway)
-                    ? Checkout::option(Settings::appearance($gateway)) : null];
+                    ? $preload . Checkout::option(Settings::appearance($gateway)) : null];
             }
         }
         return $options;

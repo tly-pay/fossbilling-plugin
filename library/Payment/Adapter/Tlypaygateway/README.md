@@ -1,6 +1,6 @@
 # TLY Pay for FOSSBilling
 
-Accept crypto payments for individual invoices, including renewals. Customers choose when to pay each invoice. Version 1.0.1 targets FOSSBilling 0.8.x with the 0.8.9 billing services, PHP 8.3 through 8.5, cURL, and the normal billing cron. Use a public HTTPS billing URL on port 443. For new payments, the store pricing currency, site default currency and invoice currency must match.
+Accept crypto payments for individual invoices, including renewals. Customers choose when to pay each invoice. Version 1.0.2 targets FOSSBilling 0.8.x with the 0.8.9 billing services, PHP 8.3 through 8.5, cURL, and the normal billing cron. Use a public HTTPS billing URL on port 443. For new payments, the store pricing currency, site default currency and invoice currency must match.
 
 ## Install and connect
 
@@ -37,7 +37,7 @@ FOSSBilling's scheduled tasks can pay an unpaid invoice from client credit while
 
 ## Upgrade, rollback and removal
 
-Back up the database and configuration. Replace both directories with the matching release, keeping the installed module and gateway records. After replacing the directories for an upgrade or rollback, go to **System > Settings > Cache Control** and select **Invalidate cache**. If your host runs PHP OPcache with timestamp checks disabled, ask your hosting provider to reload PHP. Reapplying the installer preserves the connection, installation identity, saved appearance and history. To roll back, restore both directories from the previous compatible release. If a later release changes the database incompatibly, follow that release's rollback instructions and restore its matching backup. Before removal, reconcile outstanding payments, disconnect the store, disable the gateway and deactivate the module. Removing the files stops automatic updates.
+Back up the database and configuration. Replace both directories with the matching release, keeping the installed module and gateway records. After replacing the directories for an upgrade or rollback, go to **System > Settings > Cache Control** and select **Invalidate cache**. Then open **Invoices > TLY Pay** once: the module applies its upgrade steps and the Extensions list shows the new version (otherwise this happens at the next scheduled task run). Do not deactivate the module to upgrade it. If your host runs PHP OPcache with timestamp checks disabled, ask your hosting provider to reload PHP. Reapplying the installer preserves the connection, installation identity, saved appearance and history. To roll back, restore both directories from the previous compatible release. If a later release changes the database incompatibly, follow that release's rollback instructions and restore its matching backup. Before removal, reconcile outstanding payments, disconnect the store, disable the gateway and deactivate the module. Removing the files stops automatic updates.
 
 ## Offline verification and builds
 
@@ -58,7 +58,7 @@ export TLY_PAY_CONNECTION_TTL_SECS=900
 export TLY_PAY_PAYMENT_RECOVERY_DELAY_SECS=120
 export TLY_PAY_WIDGET_ACTION_TIMEOUT_SECS=15
 python3 tools/package.py
-(cd ../../dist/fossbilling/1.0.1 && sha256sum -c *.zip.sha256)
+(cd ../../dist/fossbilling/1.0.2 && sha256sum -c *.zip.sha256)
 ```
 
 The Console ZIP has both installation paths. The two directory ZIPs each have their own manifest at the root, in the form the FOSSBilling Extension Directory accepts, and the TLY Pay icon as icon.svg. All archives include compiled browser assets and run on the host's dependencies. Each has a checksum and source revision marker. A working-tree build is marked dirty.

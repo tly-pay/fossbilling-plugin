@@ -54,6 +54,7 @@ final class Checkout
         }
         $widget = ['scriptUrl' => ReleaseConfig::widgetScriptUrl(), 'timeoutMs' => ReleaseConfig::widgetActionTimeoutSecs() * 1000,
             'returnUrl' => $return, 'paidStatuses' => ['paid', 'overpaid']];
+        $widget['opening'] = __trans('Opening payment window...');
         return '<link rel="preload" as="script" referrerpolicy="no-referrer" href="' . self::escape($widget['scriptUrl']) . '">'
             . $option . '<p role="status" id="tlypay-fb-closed" hidden></p>'
             . '<div class="d-flex flex-wrap align-items-center gap-3 mt-3">'

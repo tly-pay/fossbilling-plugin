@@ -14,7 +14,12 @@
             }
             label.style.background = 'none';
             label.style.height = label.style.width = 'auto';
-            label.append(option.content.cloneNode(true));
+            const content = option.content.cloneNode(true);
+            const script = content.querySelector('script[data-tly-widget]');
+            if (script && (window.CryptoPay || document.querySelector('script[data-tly-widget]'))) {
+                script.remove();
+            }
+            label.append(content);
         })();
         </script>
     {% endfor %}

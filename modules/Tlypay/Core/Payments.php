@@ -71,17 +71,19 @@ final class Payments
             || StoreConnection::callbackUrlForSystemUrl(SYSTEM_URL) !== $connection->webhook_url) {
             throw new RuntimeException('Store connection is unavailable.');
         }
-        $store = $this->api($connection)->getStore();
-        if ($store['store_id'] !== $connection->store_id || !$store['payments_ready'] || $store['status'] !== 'active') {
-            throw new RuntimeException('Store cannot accept payments.');
-        }
         // Recover the old attempt before comparing a changed invoice to its original total.
         $latest = Host::row('SELECT * FROM tlypay_payments WHERE invoice_id = ? ORDER BY attempt_no DESC LIMIT 1', [$invoiceId]);
+        $store = $latest?->payment_id ? [] : $this->checkoutStore($connection);
         $checked = null;
         if ($latest && !$latest->note && !$latest->credited && !$latest->creation_err
             && !in_array($latest->status, ['expired', 'cancelled'], true)
             && $latest->store_id === $connection->store_id && $latest->api_origin === $connection->api_origin) {
-            $checked = $this->reconcile($latest);
+            $checked = $this->synchronize($latest, null, false, true);
+        }
+        // Only a new attempt needs current pricing. A refresh must still observe a missed
+        // cancellation, settlement or deadline expiry before showing the same Payment again.
+        if (!$store && (!$checked || in_array($checked->status, ['expired', 'cancelled'], true))) {
+            $store = $this->checkoutStore($connection);
         }
         $current = $this->reserve($invoiceId, $gatewayId, $connection, $store);
         if ($checked?->id !== $current->id) {
@@ -92,6 +94,15 @@ final class Payments
         }
         $this->originalConnection($current);
         return $current;
+    }
+
+    private function checkoutStore(object $connection): array
+    {
+        $store = $this->api($connection)->getStore();
+        if ($store['store_id'] !== $connection->store_id || !$store['payments_ready'] || $store['status'] !== 'active') {
+            throw new RuntimeException('Store cannot accept payments.');
+        }
+        return $store;
     }
 
     private function reserve(int $invoiceId, int $gatewayId, object $connection, array $store): object
@@ -132,7 +143,7 @@ final class Payments
                 }
                 return $row;
             }
-            if (!$connection->ready || $invoice->currency !== Host::currency()) {
+            if (!$store || !$connection->ready || $invoice->currency !== Host::currency()) {
                 throw new RuntimeException('Store pricing currency does not match the invoice.');
             }
             $decimals = StoreConnection::sourceDecimals($store, SYSTEM_URL, $invoice->currency);
@@ -156,6 +167,11 @@ final class Payments
 
     public function reconcile(object $intent, ?object $event = null, bool $associationOnly = false): object
     {
+        return $this->synchronize($intent, $event, $associationOnly, false);
+    }
+
+    private function synchronize(object $intent, ?object $event, bool $associationOnly, bool $checkout): object
+    {
         $intent = self::find((int) $intent->id);
         if ($intent->creation_err) {
             throw new RuntimeException('Payment is waiting for recovery.');
@@ -168,8 +184,7 @@ final class Payments
             $id = $intent->payment_id;
             if ($id === null) {
                 try {
-                    $created = $api->createPayment($intent->idempotency_key, $intent->request_json);
-                    $id = $created['payment_id'];
+                    $id = $api->createPayment($intent->idempotency_key, $intent->request_json)['payment_id'];
                 } catch (PublicApiException $e) {
                     if ($e->getCode() >= 400 && $e->getCode() < 500 && !in_array($e->getCode(), [401, 403, 408, 425, 429], true)) {
                         Host::db()->executeStatement('UPDATE tlypay_payments SET creation_err = ?, due_at = NULL WHERE id = ? AND payment_id IS NULL AND creation_err IS NULL',
@@ -177,23 +192,11 @@ final class Payments
                     }
                     throw $e;
                 }
-                // A confirmed success belongs to the original request, even if consent changed
-                // while it was in flight. Only the first association can initialize the snapshot.
-                $status = null;
-                if (isset($created['status'])) {
-                    try {
-                        $view = Contract::paymentView($created, $id);
-                        if (self::matches($intent, $view)) {
-                            $status = $view['status'];
-                        }
-                    } catch (InvalidArgumentException) {
-                        // The create contract guarantees only the ID. GET verifies the full view.
-                    }
-                }
+                // Keep the original association even if consent changed during creation.
                 Host::db()->executeStatement("UPDATE tlypay_payments
-                    SET payment_id = ?, creation_err = NULL, status = ?, retry_after = NULL, due_at = ?
+                    SET payment_id = ?, creation_err = NULL, retry_after = NULL, due_at = ?
                     WHERE id = ? AND payment_id IS NULL AND (creation_err IS NULL OR creation_err = 'store_changed')",
-                    [$id, $status, Host::now(), $intent->id]);
+                    [$id, Host::now(), $intent->id]);
                 $intent = self::find((int) $intent->id);
                 if ($intent->payment_id !== $id) {
                     throw new RuntimeException('Conflicting payment association.');
@@ -222,6 +225,12 @@ final class Payments
                     }
                     $payment = $this->api($this->originalConnection($intent))->getPayment($id);
                 }
+            }
+            // Refreshing an unchanged open Payment must not postpone the next scheduled check.
+            // reserve() rechecks the association and invoice under lock before it can be shown.
+            if ($checkout && !$intent->retry_after && $intent->status === 'open' && $payment['status'] === 'open'
+                && (int) $intent->status_version === $payment['status_version']) {
+                return $intent;
             }
             [$result, $justSettled] = Host::lockClient((int) $intent->client_id, fn () => $this->apply($intent, $payment));
             if ($justSettled) {

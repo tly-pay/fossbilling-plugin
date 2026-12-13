@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Box\Mod\Tlypay;
 
-use Box\Mod\Tlypay\Core\{Checkout, ClientRef, Host, Maintenance, Payments, Settings};
+use Box\Mod\Tlypay\Core\{Checkout, ClientRef, Host, Maintenance, Payments, Settings, Version};
 use Pimple\Container;
 
 final class Service implements \FOSSBilling\InjectionAwareInterface, \FOSSBilling\Interfaces\WidgetProviderInterface
@@ -52,6 +52,17 @@ final class Service implements \FOSSBilling\InjectionAwareInterface, \FOSSBillin
     public function update(array $manifest): void
     {
         $this->install();
+        Host::db()->executeStatement("UPDATE extension SET version = ? WHERE type = 'mod' AND name = 'tlypay' AND status = 'installed'",
+            [(string) ($manifest['version'] ?? Version::NUMBER)]);
+    }
+
+    /** FOSSBilling 0.8.9 never calls update() and keeps the activation-time version, so run it once after the files change. */
+    public function syncVersion(): void
+    {
+        $stored = Host::db()->fetchOne("SELECT version FROM extension WHERE type = 'mod' AND name = 'tlypay' AND status = 'installed'");
+        if ($stored !== false && $stored !== Version::NUMBER) {
+            $this->update(['version' => Version::NUMBER]);
+        }
     }
 
     public function checkout(int $invoiceId, int $gatewayId): string
@@ -62,6 +73,7 @@ final class Service implements \FOSSBilling\InjectionAwareInterface, \FOSSBillin
     public static function onBeforeAdminCronRun(\Box_Event $event): void
     {
         Host::$di = $event->getDi();
+        Host::service('tlypay')->syncVersion();
         (new Maintenance(Host::service('tlypay')->payments))->run();
     }
 

@@ -166,12 +166,24 @@
 			}
 		}
 	}
+	const label = button.textContent;
+	function ready() {
+		button.removeAttribute( 'aria-busy' );
+		button.textContent = label;
+	}
 	function launch() {
+		if ( button.disabled ) {
+			return;
+		}
 		setHeading( 'Pay your invoice' );
 		closedNotice.hidden = true;
 		button.disabled = true;
-		open( paymentId ).then(
+		button.hidden = false;
+		button.setAttribute( 'aria-busy', 'true' );
+		button.textContent = config.opening;
+		open( paymentId, ready ).then(
 			( outcome ) => {
+				ready();
 				if ( paid( outcome.paymentStatus ) ) {
 					window.location.assign( config.returnUrl );
 				} else {
@@ -181,12 +193,15 @@
 					closedNotice.textContent = stillOpen
 						? 'Reopen the payment window to finish paying.'
 						: 'Return to your invoice to check its status.';
-					button.hidden = false;
 					button.disabled = false;
 					button.focus();
 				}
 			},
-			() => window.location.assign( hosted.href )
+			() => {
+				ready();
+				button.disabled = false;
+				window.location.assign( hosted.href );
+			}
 		);
 	}
 	button.addEventListener( 'click', launch );

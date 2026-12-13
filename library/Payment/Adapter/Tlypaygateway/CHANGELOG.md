@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- The payment window opens faster and shows a message while it loads.
+- After an upgrade, the Extensions list shows the installed version.
+
 ## 1.0.1
 
 - Ship directory packages that the FOSSBilling Extension Directory accepts: the module package carries its icon as icon.svg and the gateway names the matching TLY Pay module version.
